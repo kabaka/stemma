@@ -43,6 +43,8 @@
  * Presentational only: it reads the proband's computed engine outputs (never re-deriving
  * a number the engine didn't produce, guardrail #1) and renders them.
  */
+import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useStore } from '@/store/useStore';
 import { useAsOfYear, useCatalog, useFindings, useFlags, useScreenings } from '../hooks';
 import { buildPedigreeSvg, windowedPeople } from '@/export';
@@ -64,9 +66,18 @@ import type { FamilyFinding } from '@/domain/patterns';
 import type { MeasurementSeriesSummary } from '@/domain/timeline';
 import type { Person, TimelineEvent } from '@/domain/types';
 
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
 function SheetHead({ title, subtitle }: { title: string; subtitle: string }) {
   // UI layer may read the wall clock; the printed date is informational, not engine input.
-  const generated = new Date().toISOString().slice(0, 10);
+  // Read outside render (lazy initializer, then refreshed on every print) so renders stay pure
+  // and a tab left open across midnight still prints the current date.
+  const [generated, setGenerated] = useState(todayIso);
+  useEffect(() => {
+    const refresh = () => flushSync(() => setGenerated(todayIso()));
+    window.addEventListener('beforeprint', refresh);
+    return () => window.removeEventListener('beforeprint', refresh);
+  }, []);
   return (
     <header className="print-head">
       <div>
