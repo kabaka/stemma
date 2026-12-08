@@ -271,12 +271,18 @@ export function PedigreeView() {
   // sync was requested (a successful callback, or SmartSyncChip's manual re-sync) — covers
   // both the common case (already set by the time this view first mounts, since App.tsx
   // resolves the callback before routing here) and the rarer case where resolution finishes
-  // just after mount. Only reacts to these two fields flipping to a non-null value
-  // (dependency array), so it never fights a user who closes the panel afterward while the
-  // same value is still sitting in the store.
-  useEffect(() => {
+  // just after mount. Uses the "adjust state when a value changes" idiom: the previous values
+  // live in state and are compared during render (initially null, so a value already present
+  // at mount counts as a change). It only reacts when one of the two fields CHANGES to a
+  // truthy value, so it never fights a user who closes the panel afterward while the same
+  // value is still sitting in the store.
+  const [seenCallbackError, setSeenCallbackError] = useState<string | null>(null);
+  const [seenSyncId, setSeenSyncId] = useState<string | null>(null);
+  if (callbackError !== seenCallbackError || requestedSyncId !== seenSyncId) {
+    setSeenCallbackError(callbackError);
+    setSeenSyncId(requestedSyncId);
     if (callbackError || requestedSyncId) setImportingSmart(true);
-  }, [callbackError, requestedSyncId]);
+  }
 
   // A fresh install (and resetRecord()) now yields a record holding only the proband —
   // no fictional relatives. Show a friendly prompt instead of an empty tree.

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { Relation } from '@/store/useStore';
 import { ClinicalBoundary } from './ClinicalBoundary';
 import type {
@@ -538,20 +538,23 @@ export function CcdaReview({
     onConfirm({ selectedParseIds: selected, overrides });
   };
 
-  // The "N of M selected" status text, committed one tick after the count it describes
-  // changes (rather than read directly off selectedTopLevel/totalTopLevel during render).
-  // This component mounts already carrying a live selection (initialSelection runs before
-  // first paint), so rendering the role="status" region pre-populated on that very first
-  // render is the same "inserted into the DOM already populated" bug the persistent
-  // regions in GedcomImport/CcdaImport avoid — some screen readers don't announce a live
-  // region's initial content, only its subsequent mutations. Starting empty and setting
-  // the real text in an effect guarantees a mutation for the first count too.
-  const [selectionStatus, setSelectionStatus] = useState('');
+  // The "N of M selected" status text, written into the live region after commit (rather
+  // than read directly off selectedTopLevel/totalTopLevel during render). This component
+  // mounts already carrying a live selection (initialSelection runs before first paint), so
+  // rendering the role="status" region pre-populated on that very first render is the same
+  // "inserted into the DOM already populated" bug the persistent regions in
+  // GedcomImport/CcdaImport avoid — some screen readers don't announce a live region's
+  // initial content, only its subsequent mutations. The <p> below therefore renders with NO
+  // React-managed children (so it is always inserted empty), and this effect synchronises
+  // the real text into it as a DOM mutation, which guarantees a mutation for the first count
+  // too. Writing to the DOM node (an external system) instead of mirroring the text into
+  // state avoids a set-state-in-effect cascade; React never re-renders children there, so it
+  // never clobbers the text.
+  const selectionStatusRef = useRef<HTMLParagraphElement>(null);
+  const selectionStatus = `${selectedTopLevel} of ${totalTopLevel} ${totalTopLevel === 1 ? 'item' : 'items'} selected to import.`;
   useEffect(() => {
-    setSelectionStatus(
-      `${selectedTopLevel} of ${totalTopLevel} ${totalTopLevel === 1 ? 'item' : 'items'} selected to import.`,
-    );
-  }, [selectedTopLevel, totalTopLevel]);
+    if (selectionStatusRef.current) selectionStatusRef.current.textContent = selectionStatus;
+  }, [selectionStatus]);
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
@@ -718,9 +721,12 @@ export function CcdaReview({
         </section>
       )}
 
-      <p role="status" className="mono-dim" style={{ margin: 0, minHeight: 18 }}>
-        {selectionStatus}
-      </p>
+      <p
+        ref={selectionStatusRef}
+        role="status"
+        className="mono-dim"
+        style={{ margin: 0, minHeight: 18 }}
+      />
 
       <div className="row" style={{ gap: 8, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
         <button

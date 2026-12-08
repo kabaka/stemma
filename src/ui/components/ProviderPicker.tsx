@@ -1,6 +1,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -133,11 +134,13 @@ export function ProviderPicker({ onSelect }: ProviderPickerProps) {
   // cramped "above" that would just relocate the same clipping. In jsdom (component tests)
   // every rect is zeroed, so `spaceBelow` reads as the full (large) `window.innerHeight` and
   // this never flips — existing keyboard/pointer test assertions are unaffected.
-  useEffect(() => {
-    if (!open) {
-      setOpenUpward(false);
-      return;
-    }
+  // A layout effect, so the initial measure on open (and its flip) lands before the browser
+  // paints — the listbox never shows a frame in the wrong direction. Closing resets the flag
+  // during render (the "adjust state on prop change" idiom) so a stale `true` never leaks
+  // into the next open.
+  if (!open && openUpward) setOpenUpward(false);
+  useLayoutEffect(() => {
+    if (!open) return;
     const measure = (): void => {
       const el = inputRef.current;
       if (!el) return;
