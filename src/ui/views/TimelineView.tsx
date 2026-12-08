@@ -282,7 +282,7 @@ function EventForm({
   const [personId, setPersonId] = useState(
     initial?.person ?? defaultPersonId ?? people[0]?.id ?? '',
   );
-  const [year, setYear] = useState(String(initial?.year ?? new Date().getFullYear()));
+  const [year, setYear] = useState(() => String(initial?.year ?? new Date().getFullYear()));
   // Optional precise refinement of `year` (W6 date-entry UI) — see PartialDateFields.
   // Cleared whenever `year` itself changes to a different value (handleYearChange below),
   // per the domain invariant that a set `date`'s year component must equal `year`.

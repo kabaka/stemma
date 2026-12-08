@@ -43,6 +43,7 @@
  * Presentational only: it reads the proband's computed engine outputs (never re-deriving
  * a number the engine didn't produce, guardrail #1) and renders them.
  */
+import { useState } from 'react';
 import { useStore } from '@/store/useStore';
 import { useAsOfYear, useCatalog, useFindings, useFlags, useScreenings } from '../hooks';
 import { buildPedigreeSvg, windowedPeople } from '@/export';
@@ -66,7 +67,8 @@ import type { Person, TimelineEvent } from '@/domain/types';
 
 function SheetHead({ title, subtitle }: { title: string; subtitle: string }) {
   // UI layer may read the wall clock; the printed date is informational, not engine input.
-  const generated = new Date().toISOString().slice(0, 10);
+  // Read once at mount (lazy initializer) so re-renders stay pure.
+  const [generated] = useState(() => new Date().toISOString().slice(0, 10));
   return (
     <header className="print-head">
       <div>
